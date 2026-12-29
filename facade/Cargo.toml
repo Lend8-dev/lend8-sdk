@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: Copyright Logically Magic Inc. <hello@logicallymagic.com>
+# SPDX-FileCopyrightText: Copyright Hamid Jahanzad <Hamid@Jahanzad.com>
+# SPDX-FileCopyrightText: Copyright Contributors to the Lend8:SDK
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "lend8"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Lend8 namespace facade - every lend8 crate imports as lend8::{svc}::{kind}."
+
+[dependencies]
+sentin8.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+lend8-wire.workspace = true
+lend8-accounts-contracts.workspace = true
+lend8-mortgages-contracts.workspace = true
+lend8-offers-contracts.workspace = true
+lend8-criteria-contracts.workspace = true
+lend8-amendments-contracts.workspace = true
+lend8-sharing-contracts.workspace = true
