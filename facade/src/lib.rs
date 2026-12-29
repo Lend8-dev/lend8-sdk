@@ -51,6 +51,11 @@ pub mod sharing {
     pub use lend8_sharing_contracts as contracts;
 }
 
+/// Lend8:Messaging - deal chat and moderation.
+pub mod messaging {
+    pub use lend8_messaging_contracts as contracts;
+}
+
 /// Shared normalization rules: email keys, range bounds and status vocabulary.
 pub mod wire {
     pub use lend8_wire::*;

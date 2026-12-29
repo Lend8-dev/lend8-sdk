@@ -5,18 +5,89 @@
 
 //! # lend8-criteria-contracts
 //!
-//! Wire types for Lend8:Criteria (lender criteria boxes and the deal match).
+//! Wire types for Lend8:Criteria: the full lender criterion (applicant,
+//! property and financing range and enum boxes, platform environments) and the
+//! partial-credit match result.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-/// An inclusive numeric range on a criterion.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
-pub struct Range {
-    /// Lower bound, inclusive.
+/// A numeric range on a criterion.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
+pub struct NumericRange {
+    /// Lower bound.
     pub min: Option<f64>,
-    /// Upper bound, inclusive.
+    /// Upper bound.
     pub max: Option<f64>,
+}
+
+/// The applicant block of a criterion.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CriterionApplicant {
+    /// Allowed residency statuses; empty means unconstrained.
+    pub residency_status: Vec<String>,
+    /// Allowed income types; empty means unconstrained.
+    pub income_type: Vec<String>,
+    /// Yearly income range.
+    pub income_yearly: NumericRange,
+    /// Credit score range.
+    pub credit_score: NumericRange,
+    /// GDS range.
+    pub gds: NumericRange,
+    /// TDS range.
+    pub tds: NumericRange,
+}
+
+/// The property block of a criterion.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CriterionProperty {
+    /// Allowed address fragments; empty means unconstrained.
+    pub address: Vec<String>,
+    /// Allowed property types; empty means unconstrained.
+    pub r#type: Vec<String>,
+    /// Property value range.
+    pub value: NumericRange,
+    /// Allowed property usages; empty means unconstrained.
+    pub property_usage: Vec<String>,
+    /// Allowed property features; empty means unconstrained.
+    pub features: Vec<String>,
+    /// Living space range.
+    pub living_space: NumericRange,
+    /// Lot size range.
+    pub lot_size: NumericRange,
+}
+
+/// The requested-mortgage block of a criterion.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CriterionRequestedMortgage {
+    /// Allowed deal types; empty means unconstrained.
+    pub r#type: Vec<String>,
+    /// Allowed purposes; empty means unconstrained.
+    pub purpose: Vec<String>,
+    /// Allowed charge positions; empty means unconstrained.
+    pub mortgage_charge: Vec<String>,
+    /// Allowed charge types; empty means unconstrained.
+    pub mortgage_charge_type: Vec<String>,
+    /// Allowed collateral-charge flags; empty means unconstrained.
+    pub collateral_charge: Vec<String>,
+    /// Amount range.
+    pub amount: NumericRange,
+    /// LTV range.
+    pub ltv: NumericRange,
+}
+
+/// The financing block of a criterion.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CriterionFinancing {
+    /// Requested mortgage constraints.
+    pub requested_mortgage: CriterionRequestedMortgage,
+}
+
+/// The platform block of a criterion.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CriterionPlatform {
+    /// Environments the criterion applies to.
+    pub environments: Vec<String>,
 }
 
 /// A lender criterion as returned by the criterion reads.
@@ -32,38 +103,14 @@ pub struct Criterion {
     pub name: String,
     /// Whether the criterion is active.
     pub active: bool,
-    /// Minimum applicant credit score.
-    pub credit_score_min: Option<f64>,
-    /// Maximum applicant credit score.
-    pub credit_score_max: Option<f64>,
-    /// Minimum applicant yearly income.
-    pub income_yearly_min: Option<f64>,
-    /// Maximum applicant yearly income.
-    pub income_yearly_max: Option<f64>,
-    /// Minimum GDS ratio.
-    pub gds_min: Option<f64>,
-    /// Maximum GDS ratio.
-    pub gds_max: Option<f64>,
-    /// Minimum TDS ratio.
-    pub tds_min: Option<f64>,
-    /// Maximum TDS ratio.
-    pub tds_max: Option<f64>,
-    /// Minimum property value.
-    pub property_value_min: Option<f64>,
-    /// Maximum property value.
-    pub property_value_max: Option<f64>,
-    /// Minimum requested amount.
-    pub amount_min: Option<f64>,
-    /// Maximum requested amount.
-    pub amount_max: Option<f64>,
-    /// Minimum loan-to-value ratio.
-    pub ltv_min: Option<f64>,
-    /// Maximum loan-to-value ratio.
-    pub ltv_max: Option<f64>,
-    /// Allowed property types; empty means unconstrained.
-    pub property_types: Vec<String>,
-    /// Allowed purposes; empty means unconstrained.
-    pub purposes: Vec<String>,
+    /// Applicant constraints.
+    pub applicant: CriterionApplicant,
+    /// Property constraints.
+    pub property: CriterionProperty,
+    /// Financing constraints.
+    pub financing: CriterionFinancing,
+    /// Platform constraints.
+    pub platform: CriterionPlatform,
     /// Creation timestamp.
     pub created_at: chrono::DateTime<chrono::Utc>,
     /// Update timestamp.
@@ -79,38 +126,14 @@ pub struct CriterionBody {
     pub name: String,
     /// Whether the criterion is active.
     pub active: Option<bool>,
-    /// Minimum applicant credit score.
-    pub credit_score_min: Option<f64>,
-    /// Maximum applicant credit score.
-    pub credit_score_max: Option<f64>,
-    /// Minimum applicant yearly income.
-    pub income_yearly_min: Option<f64>,
-    /// Maximum applicant yearly income.
-    pub income_yearly_max: Option<f64>,
-    /// Minimum GDS ratio.
-    pub gds_min: Option<f64>,
-    /// Maximum GDS ratio.
-    pub gds_max: Option<f64>,
-    /// Minimum TDS ratio.
-    pub tds_min: Option<f64>,
-    /// Maximum TDS ratio.
-    pub tds_max: Option<f64>,
-    /// Minimum property value.
-    pub property_value_min: Option<f64>,
-    /// Maximum property value.
-    pub property_value_max: Option<f64>,
-    /// Minimum requested amount.
-    pub amount_min: Option<f64>,
-    /// Maximum requested amount.
-    pub amount_max: Option<f64>,
-    /// Minimum loan-to-value ratio.
-    pub ltv_min: Option<f64>,
-    /// Maximum loan-to-value ratio.
-    pub ltv_max: Option<f64>,
-    /// Allowed property types; empty means unconstrained.
-    pub property_types: Option<Vec<String>>,
-    /// Allowed purposes; empty means unconstrained.
-    pub purposes: Option<Vec<String>>,
+    /// Applicant constraints.
+    pub applicant: Option<CriterionApplicant>,
+    /// Property constraints.
+    pub property: Option<CriterionProperty>,
+    /// Financing constraints.
+    pub financing: Option<CriterionFinancing>,
+    /// Platform constraints.
+    pub platform: Option<CriterionPlatform>,
 }
 
 /// A match evaluation request: the deal summary to score.
@@ -126,25 +149,45 @@ pub struct MatchBody {
     pub gds: Option<f64>,
     /// Applicant TDS ratio summary.
     pub tds: Option<f64>,
+    /// Applicant residency status.
+    pub residency_status: Option<String>,
+    /// Applicant income type.
+    pub income_type: Option<String>,
     /// Property value.
     pub property_value: Option<f64>,
+    /// Property type.
+    pub property_type: Option<String>,
+    /// Property usage.
+    pub property_usage: Option<String>,
+    /// Property features.
+    pub property_features: Vec<String>,
+    /// Living space.
+    pub living_space: Option<f64>,
+    /// Lot size.
+    pub lot_size: Option<f64>,
     /// Requested mortgage amount.
     pub amount: f64,
     /// Requested loan-to-value ratio.
     pub ltv: f64,
-    /// Property type.
-    pub property_type: Option<String>,
-    /// Loan purpose.
+    /// Requested purpose.
     pub purpose: Option<String>,
+    /// Requested charge position.
+    pub mortgage_charge: Option<String>,
+    /// Requested charge type.
+    pub mortgage_charge_type: Option<String>,
+    /// Collateral charge flag.
+    pub collateral_charge: Option<bool>,
+    /// Deal environment.
+    pub environment: Option<String>,
 }
 
 /// A match result: one criterion that matched a deal.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MatchResult {
     /// Criterion identifier.
     pub criterion_id: Uuid,
-    /// Number of satisfied non-empty dimensions.
-    pub score: i32,
+    /// Match ratio in `(0, 1]`, rounded to six decimals.
+    pub score: f64,
 }
 
 #[cfg(test)]
@@ -160,22 +203,27 @@ mod tests {
             lender_id: Uuid::parse_str("00000000-0000-0000-0000-000000000003").unwrap(),
             name: "Prime five-year".into(),
             active: true,
-            credit_score_min: Some(680.0),
-            credit_score_max: Some(900.0),
-            income_yearly_min: Some(60_000.0),
-            income_yearly_max: None,
-            gds_min: None,
-            gds_max: Some(40.0),
-            tds_min: None,
-            tds_max: Some(44.0),
-            property_value_min: Some(100_000.0),
-            property_value_max: None,
-            amount_min: None,
-            amount_max: Some(1_000_000.0),
-            ltv_min: None,
-            ltv_max: Some(80.0),
-            property_types: vec!["detached".into(), "semi_detached".into()],
-            purposes: vec!["purchase".into()],
+            applicant: CriterionApplicant {
+                credit_score: NumericRange { min: Some(680.0), max: Some(900.0) },
+                income_yearly: NumericRange { min: Some(60_000.0), max: None },
+                ..Default::default()
+            },
+            property: CriterionProperty {
+                r#type: vec!["Detached".into()],
+                value: NumericRange { min: Some(100_000.0), max: None },
+                ..Default::default()
+            },
+            financing: CriterionFinancing {
+                requested_mortgage: CriterionRequestedMortgage {
+                    purpose: vec!["Purchase".into()],
+                    amount: NumericRange { min: None, max: Some(1_000_000.0) },
+                    ltv: NumericRange { min: None, max: Some(80.0) },
+                    ..Default::default()
+                },
+            },
+            platform: CriterionPlatform {
+                environments: vec!["ca_prod".into()],
+            },
             created_at: now,
             updated_at: now,
         };
@@ -188,7 +236,7 @@ mod tests {
     fn match_result_round_trips() {
         let result = MatchResult {
             criterion_id: Uuid::parse_str("00000000-0000-0000-0000-000000000030").unwrap(),
-            score: 4,
+            score: 0.75,
         };
         let json = serde_json::to_string(&result).unwrap();
         let back: MatchResult = serde_json::from_str(&json).unwrap();

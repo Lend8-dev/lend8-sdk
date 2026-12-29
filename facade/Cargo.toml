@@ -25,3 +25,4 @@ lend8-offers-contracts.workspace = true
 lend8-criteria-contracts.workspace = true
 lend8-amendments-contracts.workspace = true
 lend8-sharing-contracts.workspace = true
+lend8-messaging-contracts.workspace = true

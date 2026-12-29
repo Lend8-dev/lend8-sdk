@@ -2517,6 +2517,7 @@ dependencies = [
  "lend8-accounts-contracts",
  "lend8-amendments-contracts",
  "lend8-criteria-contracts",
+ "lend8-messaging-contracts",
  "lend8-mortgages-contracts",
  "lend8-offers-contracts",
  "lend8-sharing-contracts",
@@ -2549,6 +2550,16 @@ dependencies = [
 
 [[package]]
 name = "lend8-criteria-contracts"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "lend8-messaging-contracts"
 version = "1.0.0"
 dependencies = [
  "chrono",

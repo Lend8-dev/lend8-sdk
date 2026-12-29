@@ -110,6 +110,39 @@ impl NumericRange {
         };
         above_min && below_max
     }
+
+    /// Score a value against the range, mirroring the legacy rule set.
+    ///
+    /// `None` (no value supplied) earns partial credit `0.5`. A value inside
+    /// the range earns `1.0`. A value below the minimum earns `value / min`;
+    /// a value above the maximum earns `max / value`. A malformed range scores
+    /// `0.0`.
+    #[must_use]
+    pub fn score(&self, value: Option<f64>) -> f64 {
+        if !self.is_well_formed() {
+            return 0.0;
+        }
+        if self.is_empty() {
+            return 1.0;
+        }
+        let Some(value) = value else {
+            return 0.5;
+        };
+        if self.contains(value) {
+            return 1.0;
+        }
+        if let Some(min) = self.min {
+            if value < min && min > 0.0 {
+                return (value / min).clamp(0.0, 1.0);
+            }
+        }
+        if let Some(max) = self.max {
+            if value > max && value > 0.0 {
+                return (max / value).clamp(0.0, 1.0);
+            }
+        }
+        0.0
+    }
 }
 
 /// The lifecycle status of a mortgage deal.
@@ -250,6 +283,250 @@ impl OfferStatus {
     }
 }
 
+/// The status of a chat message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageStatus {
+    /// Waiting for a moderator.
+    Moderating,
+    /// Accepted by a moderator.
+    Accepted,
+    /// Rejected by a moderator.
+    Rejected,
+    /// Seen by the receiver.
+    Seen,
+    /// Expired.
+    Expired,
+    /// Archived.
+    Archived,
+}
+
+impl MessageStatus {
+    /// The wire value as stored and sent.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Moderating => "moderating",
+            Self::Accepted => "accepted",
+            Self::Rejected => "rejected",
+            Self::Seen => "seen",
+            Self::Expired => "expired",
+            Self::Archived => "archived",
+        }
+    }
+
+    /// Parse a stored value back into the enum, or `None` for an unknown
+    /// status.
+    #[must_use]
+    pub fn from_str(value: &str) -> Option<Self> {
+        match value {
+            "moderating" => Some(Self::Moderating),
+            "accepted" => Some(Self::Accepted),
+            "rejected" => Some(Self::Rejected),
+            "seen" => Some(Self::Seen),
+            "expired" => Some(Self::Expired),
+            "archived" => Some(Self::Archived),
+            _ => None,
+        }
+    }
+}
+
+/// The registration status of a person record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegistrationStatus {
+    /// The application was submitted.
+    Submitted,
+    /// The application was updated after submission.
+    Updated,
+    /// The application was verified and the person is registered.
+    Registered,
+    /// Review is in progress.
+    InProgress,
+    /// The person is suspended.
+    Suspended,
+    /// The person was deleted.
+    Deleted,
+}
+
+impl RegistrationStatus {
+    /// The wire value as stored and sent.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Submitted => "submitted",
+            Self::Updated => "updated",
+            Self::Registered => "registered",
+            Self::InProgress => "in_progress",
+            Self::Suspended => "suspended",
+            Self::Deleted => "deleted",
+        }
+    }
+
+    /// Parse a stored value back into the enum, or `None` for an unknown
+    /// status.
+    #[must_use]
+    pub fn from_str(value: &str) -> Option<Self> {
+        match value {
+            "submitted" => Some(Self::Submitted),
+            "updated" => Some(Self::Updated),
+            "registered" => Some(Self::Registered),
+            "in_progress" => Some(Self::InProgress),
+            "suspended" => Some(Self::Suspended),
+            "deleted" => Some(Self::Deleted),
+            _ => None,
+        }
+    }
+}
+
+/// The marketplace enum vocabularies a form may reference.
+///
+/// Each entry is the wire value as the legacy marketplace stored it; a
+/// validation helper checks a submitted value against the vocabulary.
+pub const CITIZENSHIP: &[&str] = &["Citizen", "Permanent Resident", "Non-Resident"];
+/// Credit score sources.
+pub const CREDIT_SCORE_SOURCES: &[&str] = &["Equifax", "TransUnion", "Opta", "Client Provided"];
+/// Applicant income types.
+pub const INCOME_TYPES: &[&str] = &[
+    "Salary",
+    "Hourly (Full-Time)",
+    "Hourly (Part-Time)",
+    "Self-Employed (less than 2 years)",
+    "Self-Employed (greater than 2 years)",
+    "Investment Income",
+    "Pension Income",
+    "Other",
+];
+/// Loan purposes.
+pub const LOAN_PURPOSES: &[&str] = &[
+    "Debt Consolidation",
+    "Purchase",
+    "Investment",
+    "Home Improvements (Minor)",
+    "Home Renovation/Construction (Major)",
+    "CRA Arrears",
+    "Mortgage Arrears",
+    "Other",
+];
+/// Property types.
+pub const PROPERTY_TYPES: &[&str] = &[
+    "Apartment Low-Rise",
+    "Apartment High-Rise",
+    "Condo High-Rise",
+    "Condo Low-Rise",
+    "Detached",
+    "Semi-Detached",
+    "Mobile/Modular Home",
+];
+/// Property value determinations.
+pub const PROPERTY_VALUE_TYPES: &[&str] = &["Appraisal", "Valuation Report", "Purchase", "Estimate"];
+/// Property usage types.
+pub const PROPERTY_USAGE_TYPES: &[&str] = &[
+    "Owner-Occupied",
+    "Owner-Occupied & Rental",
+    "Rental",
+    "2nd Home",
+];
+/// Property features.
+pub const PROPERTY_FEATURES: &[&str] = &["Rural", "Well Water", "Septic Sewer"];
+/// Mortgage deal types.
+pub const MORTGAGE_DEAL_TYPES: &[&str] = &["Finance", "Refinance", "Switch"];
+/// Mortgage charge types.
+pub const MORTGAGE_CHARGE_TYPE_TYPES: &[&str] =
+    &["HELOC", "Chattel", "Reverse Mortgage", "Rent-to-Own"];
+/// Asset sources.
+pub const ASSET_SOURCES: &[&str] = &[
+    "RRSP",
+    "Savings",
+    "Gift",
+    "Vehicle",
+    "Stocks/Bonds/Mutual",
+    "Household Goods",
+    "Life Insurance",
+    "Deposit on Purchase",
+    "Other",
+];
+/// Liability types.
+pub const LIABILITY_TYPES: &[&str] = &[
+    "Credit Card",
+    "Personal Loan",
+    "Auto Loan",
+    "Alimony",
+    "Child Support",
+    "Student Loan",
+    "Wage Garnishment",
+    "Income Tax",
+    "Secured Line of Credit",
+    "Unsecured Line of Credit",
+    "Lease",
+    "Auto Lease",
+    "Other",
+];
+/// Down payment sources.
+pub const DOWN_PAYMENT_SOURCES: &[&str] = &[
+    "Personal Savings",
+    "Home Sale Proceeds",
+    "RRSPs",
+    "Cash Gifts",
+    "Non-Canadian Funds",
+    "Other",
+];
+/// Other income types.
+pub const OTHER_INCOME_TYPES: &[&str] = &[
+    "Employment Income",
+    "Retirement Income",
+    "Support Payments",
+    "Rental Income",
+    "Investment Income",
+    "Other",
+];
+/// Other income periods.
+pub const OTHER_INCOME_PERIODS: &[&str] = &[
+    "Weekly",
+    "Biweekly",
+    "Monthly",
+    "Quarterly",
+    "Semi Annually",
+    "Annually",
+    "Other",
+];
+/// Mortgage terms.
+pub const MORTGAGE_TERMS: &[f64] = &[0.03, 0.06, 0.09, 1.0, 2.0, 3.0, 4.0, 5.0, 10.0];
+/// Mortgage amortizations in years.
+pub const MORTGAGE_AMORTIZATIONS: &[i32] = &[0, 1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 35, 40];
+/// Mortgage rate types.
+pub const MORTGAGE_RATE_TYPES: &[&str] = &["Open", "Closed", "Convertible"];
+/// Mortgage term types.
+pub const MORTGAGE_TERM_TYPES: &[&str] = &["Fixed", "Variable"];
+/// Payment frequencies.
+pub const MORTGAGE_FREQUENCIES: &[&str] = &[
+    "Monthly",
+    "Semi Monthly",
+    "Biweekly",
+    "Accelerated Biweekly",
+    "Weekly",
+    "Accelerated Weekly",
+];
+/// Compounding periods.
+pub const COMPOUNDED_PERIODS: &[&str] = &["Monthly", "Quarterly", "Semi Annually", "Annually"];
+/// Document types.
+pub const MORTGAGE_DOC_TYPES: &[&str] = &[
+    "Purview",
+    "Survey",
+    "Credit/FICO Report(s)",
+    "Mortgage Application",
+    "Identification",
+    "1st Mortgage Statement",
+    "2nd Mortgage Statement",
+    "Other Charges/Registrations",
+    "Property Tax Bill",
+    "Utility Bill(s)",
+    "Notice of Assessment",
+    "CRA Statement of Account",
+    "Bank Statements",
+    "Other Income Documents",
+    "Other Property Documents",
+    "Other Borrower Documents",
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,5 +659,60 @@ mod tests {
         assert!(!OfferStatus::Active.is_terminal());
         assert!(OfferStatus::Declined.is_terminal());
         assert!(OfferStatus::Accepted.is_terminal());
+    }
+
+    #[test]
+    fn range_score_earns_partial_credit() {
+        let range = NumericRange {
+            min: Some(100.0),
+            max: Some(200.0),
+        };
+        assert_eq!(range.score(None), 0.5);
+        assert_eq!(range.score(Some(150.0)), 1.0);
+        // below the minimum: value / min = 50 / 100 = 0.5
+        assert_eq!(range.score(Some(50.0)), 0.5);
+        // above the maximum: max / value = 200 / 300
+        assert!((range.score(Some(300.0)) - 0.666_666_666_666_666_6).abs() < 1e-12);
+    }
+
+    #[test]
+    fn message_status_round_trips() {
+        for status in [
+            MessageStatus::Moderating,
+            MessageStatus::Accepted,
+            MessageStatus::Rejected,
+            MessageStatus::Seen,
+            MessageStatus::Expired,
+            MessageStatus::Archived,
+        ] {
+            assert_eq!(MessageStatus::from_str(status.as_str()), Some(status));
+        }
+        assert_eq!(MessageStatus::from_str("bogus"), None);
+    }
+
+    #[test]
+    fn registration_status_round_trips() {
+        for status in [
+            RegistrationStatus::Submitted,
+            RegistrationStatus::Updated,
+            RegistrationStatus::Registered,
+            RegistrationStatus::InProgress,
+            RegistrationStatus::Suspended,
+            RegistrationStatus::Deleted,
+        ] {
+            assert_eq!(
+                RegistrationStatus::from_str(status.as_str()),
+                Some(status)
+            );
+        }
+        assert_eq!(RegistrationStatus::from_str("bogus"), None);
+    }
+
+    #[test]
+    fn vocabularies_are_non_empty() {
+        assert!(!CITIZENSHIP.is_empty());
+        assert!(!PROPERTY_TYPES.is_empty());
+        assert!(!MORTGAGE_TERMS.is_empty());
+        assert!(!MORTGAGE_DOC_TYPES.is_empty());
     }
 }

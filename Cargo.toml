@@ -13,6 +13,7 @@ members = [
     "crates/criteria/contracts",
     "crates/amendments/contracts",
     "crates/sharing/contracts",
+    "crates/messaging/contracts",
     "crates/wire",
 ]
 
@@ -46,4 +47,5 @@ lend8-offers-contracts = { path = "crates/offers/contracts" }
 lend8-criteria-contracts = { path = "crates/criteria/contracts" }
 lend8-amendments-contracts = { path = "crates/amendments/contracts" }
 lend8-sharing-contracts = { path = "crates/sharing/contracts" }
+lend8-messaging-contracts = { path = "crates/messaging/contracts" }
 lend8-wire = { path = "crates/wire" }
